@@ -216,6 +216,7 @@ export interface Order {
   totalPrice?: number;
   subtotal?: number;
   discount?: number;
+  promotionCode?: string;
   shippingFee?: number;
   shippingQuoted?: boolean;
   paymentStatus?: "pending" | "awaiting_slip" | "slip_submitted" | "paid" | "rejected" | "failed" | "refunded";
@@ -346,6 +347,7 @@ export interface CheckoutPayload {
   notes?: string;
   items: { productId: string; quantity: number }[];
   useWelcomeCoupon?: boolean;
+  promotionCode?: string;
   rememberProfile?: boolean;
   profile?: CustomerProfileInput;
 }

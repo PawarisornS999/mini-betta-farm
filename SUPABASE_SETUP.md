@@ -29,6 +29,11 @@ the URL and publishable key, then run:
 4. `supabase/migrations/202609170001_categories.sql` in Supabase SQL Editor.
 5. `supabase/migrations/202609210001_order_workflow.sql` in Supabase SQL Editor.
 
+For an existing store, apply later migrations in filename order through
+`supabase/migrations/202610250001_promotion_codes.sql` before using the
+promotion management page or checkout codes. This migration adds the promotion
+tables, quote function, and atomic code redemption to checkout.
+
 The order workflow migration reserves stock for 24 hours, sets a fixed 80 THB
 shipping fee, creates a private `payment-slips` bucket, adds a customer order
 access token, and provides an atomic admin function for payment, shipping and
@@ -41,7 +46,6 @@ stock restoration. The supplied TTB and PromptPay details are initialized in
 - `/admin` shows product, stock, and catalog health summaries.
 - `/admin/products` supports search, filters, add, edit, hide, image upload, and
   stock adjustment.
-- `/admin/inventory` provides a focused low-stock and inventory view.
 
 Admin API routes use the server-only Supabase secret key and require a signed,
 HTTP-only admin session cookie. Product deletion is intentionally implemented

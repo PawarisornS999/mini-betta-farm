@@ -5,6 +5,7 @@ import { customerOrderFlexMessage, formatOrderNotification, orderFlexMessage, pu
 import { getLineFriendship, getLineSession, LINE_SESSION_COOKIE } from "@/lib/line/login";
 import { saveCustomerProfile } from "@/lib/customer/profile";
 import { validateCustomerProfile } from "@/lib/customer/profile-validation";
+import { promotionErrorMessage } from "@/lib/orders/promotion-errors";
 
 export async function POST(request: Request) {
   try {
@@ -43,6 +44,12 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
+    if (body.promotionCode && (typeof body.promotionCode !== "string" || !/^[A-Za-z0-9_-]{3,32}$/.test(body.promotionCode.trim()))) {
+      return NextResponse.json({ success: false, message: "รหัสส่วนลดไม่ถูกต้อง" }, { status: 400 });
+    }
+    if (body.useWelcomeCoupon && body.promotionCode) {
+      return NextResponse.json({ success: false, message: "เลือกส่วนลดได้เพียงหนึ่งรายการ" }, { status: 400 });
+    }
 
     const order = await supabaseRest<Order>("rpc/place_order", {
       method: "POST",
@@ -54,6 +61,7 @@ export async function POST(request: Request) {
         p_items: body.items,
         p_line_user_id: lineSession.userId,
         p_use_welcome_coupon: body.useWelcomeCoupon === true,
+        p_promotion_code: body.promotionCode?.trim().toUpperCase() || null,
       }),
       serviceRole: true,
     });
@@ -108,12 +116,13 @@ export async function POST(request: Request) {
       const parsed = JSON.parse(message) as { message?: string };
       if (parsed.message) message = parsed.message;
     } catch { /* Keep the plain database message. */ }
+    const promotionError = promotionErrorMessage(error);
     const unavailable = /Product unavailable|Insufficient stock/i.test(message);
     return NextResponse.json(
       {
         success: false,
-        message: unavailable ? "ปลาที่เลือกถูกจองหรือขายไปแล้ว กรุณาเลือกปลาตัวอื่น" : message,
-        code: unavailable ? "PRODUCT_UNAVAILABLE" : "CHECKOUT_FAILED",
+        message: promotionError?.message ?? (unavailable ? "ปลาที่เลือกถูกจองหรือขายไปแล้ว กรุณาเลือกปลาตัวอื่น" : message),
+        code: promotionError?.code ?? (unavailable ? "PRODUCT_UNAVAILABLE" : "CHECKOUT_FAILED"),
       },
       { status: unavailable ? 409 : 400 },
     );

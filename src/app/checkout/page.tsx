@@ -34,6 +34,12 @@ type WelcomeCoupon = {
   maxDiscount: number;
   available: boolean;
 };
+type PromotionChoice = {
+  code: string; title: string; discountType: "percent" | "fixed";
+  discountValue: number; maxDiscount: number | null; minSubtotal: number;
+  startsAt: string; endsAt: string; eligible: boolean; discount: number;
+};
+type PromotionQuote = { subtotal: number; shippingFee: number; codes: PromotionChoice[]; selected: PromotionChoice | null };
 
 function uniqueValues(values: string[]) {
   return Array.from(new Set(values)).sort((first, second) =>
@@ -58,6 +64,13 @@ export default function CheckoutPage() {
   const [submitErrorCode, setSubmitErrorCode] = useState<string | null>(null);
   const [lineState, setLineState] = useState<LineState>({ status: "loading" });
   const [welcomeCoupon, setWelcomeCoupon] = useState<WelcomeCoupon | null>(null);
+  const [promotionQuote, setPromotionQuote] = useState<PromotionQuote | null>(null);
+  const [quotedCartKey, setQuotedCartKey] = useState("");
+  const [selectedPromotion, setSelectedPromotion] = useState<string | null>(null);
+  const [useWelcome, setUseWelcome] = useState(true);
+  const [enteredCode, setEnteredCode] = useState("");
+  const [promotionError, setPromotionError] = useState("");
+  const [loadingPromotions, setLoadingPromotions] = useState(false);
   const lang = useLangStore((s) => s.lang);
   const t = getT(lang).checkout;
   const provinces = useMemo(
@@ -93,6 +106,50 @@ export default function CheckoutPage() {
   ]
     .filter(Boolean)
     .join(" ");
+  const quoteItems = useMemo(() => items.map((item) => ({ productId: item.product.id, quantity: item.quantity })), [items]);
+  const quoteKey = JSON.stringify(quoteItems);
+  const activeQuote = quotedCartKey === quoteKey ? promotionQuote : null;
+
+  useEffect(() => {
+    if (lineState.status !== "connected" || !quoteItems.length) return;
+    const controller = new AbortController();
+    fetch("/api/promotions/quote", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items: quoteItems }), signal: controller.signal, cache: "no-store" })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || "โหลดโค้ดส่วนลดไม่สำเร็จ");
+        setPromotionQuote(result.data);
+        setQuotedCartKey(quoteKey);
+        setSelectedPromotion((current) => current && result.data.codes.some((code: PromotionChoice) => code.code === current && code.eligible) ? current : null);
+        setPromotionError("");
+      })
+      .catch((error) => { if (!controller.signal.aborted) { setPromotionQuote(null); setQuotedCartKey(""); setSelectedPromotion(null); setPromotionError(error instanceof Error ? error.message : "โหลดโค้ดส่วนลดไม่สำเร็จ"); } })
+      .finally(() => { if (!controller.signal.aborted) setLoadingPromotions(false); });
+    return () => controller.abort();
+  // quoteKey represents the cart's product IDs and quantities.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lineState.status, quoteKey]);
+
+  async function applyEnteredCode() {
+    const code = enteredCode.trim().toUpperCase();
+    if (!code) return;
+    setPromotionError(""); setLoadingPromotions(true);
+    try {
+      const response = await fetch("/api/promotions/quote", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: quoteItems, code }), cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || "ใช้โค้ดไม่ได้");
+      setPromotionQuote(result.data);
+      setQuotedCartKey(quoteKey);
+      if (!result.data.selected?.eligible) {
+        throw new Error(result.data.subtotal < result.data.selected.minSubtotal
+          ? `ยอดสินค้าต้องถึง ${formatPrice(result.data.selected.minSubtotal)} จึงใช้โค้ดนี้ได้`
+          : "คุณใช้โค้ดส่วนลดนี้ครบจำนวนสิทธิ์แล้ว");
+      }
+      setSelectedPromotion(code); setUseWelcome(false); setEnteredCode("");
+    } catch (error) { setPromotionError(error instanceof Error ? error.message : "ใช้โค้ดไม่ได้"); }
+    finally { setLoadingPromotions(false); }
+  }
 
   const completeCheckout = useCallback(async (payload: CheckoutPayload) => {
     setSubmitting(true);
@@ -208,6 +265,7 @@ export default function CheckoutPage() {
       !subdistrict.trim() ||
       postalCode.trim().length !== 5 ||
       submitting ||
+      (selectedPromotion !== null && !activeQuote) ||
       lineState.status === "loading"
     ) return;
 
@@ -219,7 +277,8 @@ export default function CheckoutPage() {
         productId: item.product.id,
         quantity: item.quantity,
       })),
-      useWelcomeCoupon: welcomeCoupon?.available === true,
+      useWelcomeCoupon: welcomeCoupon?.available === true && useWelcome && !selectedPromotion,
+      promotionCode: selectedPromotion || undefined,
       rememberProfile,
       profile: {
         customerName: name,
@@ -235,12 +294,15 @@ export default function CheckoutPage() {
     await completeCheckout(payload);
   };
 
-  const subtotal = totalPrice();
+  const subtotal = activeQuote?.subtotal ?? totalPrice();
+  const shippingFee = activeQuote?.shippingFee ?? SHIPPING_FEE;
   const missedItemNames = items.map((item) => `${item.product.name} × ${item.quantity}`).join(", ");
   const welcomeDiscount = welcomeCouponDiscount(
     subtotal,
-    welcomeCoupon?.available === true,
+    welcomeCoupon?.available === true && useWelcome && !selectedPromotion,
   );
+  const promotionDiscount = activeQuote?.codes.find((code) => code.code === selectedPromotion)?.discount ?? 0;
+  const appliedDiscount = selectedPromotion ? promotionDiscount : welcomeDiscount;
 
   if (items.length === 0) {
     return (
@@ -483,28 +545,36 @@ export default function CheckoutPage() {
                     </div>
                   ))}
                 </div>
-                {welcomeCoupon?.available && (
-                  <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm">
-                    <p className="font-semibold text-emerald-800">
-                      {lang === "en" ? "Welcome coupon applied" : "ใช้คูปองต้อนรับลูกค้าใหม่แล้ว"}
-                    </p>
-                    <p className="mt-1 text-xs text-emerald-700">
-                      {welcomeCoupon.code} · {lang === "en" ? "50% off fish, up to ฿200" : "ลดราคาปลา 50% สูงสุด ฿200"}
-                    </p>
-                  </div>
-                )}
+                <div className="mb-4 rounded-xl border border-gray-200 p-4">
+                  <h3 className="font-semibold">{lang === "en" ? "Discount code" : "โค้ดส่วนลด"}</h3>
+                  {welcomeCoupon?.available && <label className="mt-3 flex cursor-pointer gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm">
+                    <input type="radio" name="discount" checked={useWelcome && !selectedPromotion} onChange={() => { setUseWelcome(true); setSelectedPromotion(null); }} />
+                    <span><strong>{welcomeCoupon.code}</strong> · {lang === "en" ? "Welcome discount 50%, up to ฿200" : "คูปองต้อนรับ ลด 50% สูงสุด ฿200"}</span>
+                  </label>}
+                  {loadingPromotions && <p className="mt-2 text-xs text-gray-500">กำลังตรวจสอบโค้ด...</p>}
+                  {activeQuote?.codes.map((code) => <label key={code.code} className={`mt-2 flex gap-2 rounded-lg border p-3 text-sm ${code.eligible ? "cursor-pointer border-gray-200" : "border-gray-100 bg-gray-50 text-gray-500"}`}>
+                    <input type="radio" name="discount" disabled={!code.eligible || loadingPromotions} checked={selectedPromotion === code.code} onChange={() => { setSelectedPromotion(code.code); setUseWelcome(false); setPromotionError(""); }} />
+                    <span><strong>{code.code}</strong> · {code.title}<br />
+                      <span className="text-xs">ลด {code.discountType === "percent" ? `${code.discountValue}%` : formatPrice(code.discountValue)}{code.maxDiscount ? ` สูงสุด ${formatPrice(code.maxDiscount)}` : ""} · ขั้นต่ำ {formatPrice(code.minSubtotal)}{code.eligible ? ` · ลดได้ ${formatPrice(code.discount)}` : activeQuote.subtotal < code.minSubtotal ? " · ยอดยังไม่ถึงขั้นต่ำ" : " · ใช้ครบสิทธิ์แล้ว"}</span>
+                    </span>
+                  </label>)}
+                  {!loadingPromotions && activeQuote?.codes.length === 0 && <p className="mt-2 text-xs text-gray-500">ยังไม่มีโค้ดโปรโมชันที่ใช้ได้ในขณะนี้</p>}
+                  <div className="mt-3 flex gap-2"><input aria-label="กรอกโค้ดส่วนลด" placeholder="กรอกโค้ดส่วนลด" value={enteredCode} onChange={(event) => setEnteredCode(event.target.value.toUpperCase())} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void applyEnteredCode(); } }} className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm uppercase" /><button type="button" disabled={!enteredCode.trim() || loadingPromotions || lineState.status !== "connected"} onClick={() => void applyEnteredCode()} className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">ใช้โค้ด</button></div>
+                  {selectedPromotion && <button type="button" className="mt-2 text-xs text-red-600 underline" onClick={() => { setSelectedPromotion(null); setUseWelcome(false); }}>นำโค้ดออก</button>}
+                  {promotionError && <p role="alert" className="mt-2 text-xs text-red-600">{promotionError}</p>}
+                </div>
                 <hr className="my-4" />
-                {welcomeDiscount > 0 && (
+                {appliedDiscount > 0 && (
                   <div className="mb-2 flex justify-between text-sm text-emerald-700">
-                    <span>{lang === "en" ? "Welcome discount" : "ส่วนลดคูปองต้อนรับ"}</span>
-                    <span>−{formatPrice(welcomeDiscount)}</span>
+                    <span>{selectedPromotion ? `ส่วนลด ${selectedPromotion}` : (lang === "en" ? "Welcome discount" : "ส่วนลดคูปองต้อนรับ")}</span>
+                    <span>−{formatPrice(appliedDiscount)}</span>
                   </div>
                 )}
                 <div className="flex justify-between mb-6">
                   <span className="font-bold text-foreground">{t.total}</span>
-                  <span className="text-xl font-bold text-accent">{formatPrice(orderTotal(subtotal, SHIPPING_FEE, welcomeDiscount))}</span>
+                  <span className="text-xl font-bold text-accent">{formatPrice(orderTotal(subtotal, shippingFee, appliedDiscount))}</span>
                 </div>
-                <p className="text-xs text-muted text-right -mt-4 mb-5">รวมค่าส่ง {formatPrice(SHIPPING_FEE)} แล้ว</p>
+                <p className="text-xs text-muted text-right -mt-4 mb-5">รวมค่าส่ง {formatPrice(shippingFee)} แล้ว</p>
 
                 <button
                   onClick={() => {
@@ -522,7 +592,7 @@ export default function CheckoutPage() {
                     !district.trim() ||
                     !subdistrict.trim() ||
                     postalCode.trim().length !== 5)) ||
-                    submitting
+                    submitting || loadingPromotions || (selectedPromotion !== null && !activeQuote)
                   }
                   className="w-full bg-green-500 text-white py-4 rounded-2xl font-semibold hover:bg-green-600 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >

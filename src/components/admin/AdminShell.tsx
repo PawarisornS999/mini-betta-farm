@@ -7,14 +7,14 @@ import { adminText, useAdminLanguage } from "./LanguageProvider";
 import Modal from "../Modal";
 import { AdminPermissionsProvider } from "./AdminPermissions";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faGaugeHigh, faFish, faBoxesStacked, faClipboardList, faBahtSign, faTags, faPenToSquare, faArrowUpRightFromSquare, faRightFromBracket, faBars, faFishFins, faRotateLeft, faUserShield } from "@fortawesome/free-solid-svg-icons";
+import { faGaugeHigh, faFish, faClipboardList, faBahtSign, faTags, faPenToSquare, faArrowUpRightFromSquare, faRightFromBracket, faBars, faFishFins, faRotateLeft, faUserShield } from "@fortawesome/free-solid-svg-icons";
 
 const navigation = [
   { href: "/admin", label: "Dashboard", icon: faGaugeHigh, permission: "dashboard.view" },
   { href: "/admin/products", label: "Products", icon: faFish, permission: "products.view" },
-  { href: "/admin/inventory", label: "Inventory", icon: faBoxesStacked, permission: "inventory.view" },
   { href: "/admin/orders", label: "Orders", icon: faClipboardList, permission: "orders.view" },
   { href: "/admin/refunds", label: "Refunds", icon: faRotateLeft, permission: "refunds.view" },
+  { href: "/admin/promotions", label: "Promotions", icon: faTags, permission: "owner" },
   { href: "/admin/payment-settings", label: "Payment", icon: faBahtSign, permission: "payment.view" },
   { href: "/admin/categories", label: "Categories", icon: faTags, permission: "categories.view" },
   { href: "/admin/blogs", label: "Blogs", icon: faPenToSquare, permission: "blogs.view" },
@@ -24,11 +24,13 @@ const navigation = [
 export default function AdminShell({
   username,
   roleName,
+  isOwner,
   permissions,
   children,
 }: {
   username: string;
   roleName: string;
+  isOwner: boolean;
   permissions: string[];
   children: React.ReactNode;
 }) {
@@ -80,7 +82,7 @@ export default function AdminShell({
           <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[.22em] text-white/35">
             {text("จัดการร้าน", "Management")}
           </p>
-          {navigation.filter(item => permissions.includes(item.permission)).map((item) => {
+          {navigation.filter(item => item.permission === "owner" ? isOwner : permissions.includes(item.permission)).map((item) => {
             const active =
               pathname === item.href ||
               (item.href !== "/admin" && pathname.startsWith(item.href));
@@ -95,13 +97,15 @@ export default function AdminShell({
                     ? text("ออเดอร์", "Orders")
                   : item.label === "Refunds"
                     ? text("คืนเงิน", "Refunds")
+                    : item.label === "Promotions"
+                      ? text("โปรโมชัน", "Promotions")
                     : item.label === "Payment"
                       ? text("บัญชีรับเงิน", "Payment")
                       : item.label === "Categories"
                         ? text("หมวดหมู่", "Categories")
                         : item.label === "Blogs"
                           ? text("บทความ", "Blog content")
-                          : text("สต็อก", "Inventory");
+                          : item.label;
             return (
               <Link
                 key={item.href}
@@ -158,12 +162,12 @@ export default function AdminShell({
               <h1 className="text-lg font-bold">
                 {pathname.includes("manage")
                   ? text("จัดการสิทธิ์", "Access management")
-                  : pathname.includes("inventory")
-                  ? text("สต็อก", "Inventory")
                   : pathname.includes("orders")
                     ? text("ออเดอร์", "Orders")
                     : pathname.includes("refunds")
                       ? text("คืนเงิน", "Refunds")
+                      : pathname.includes("promotions")
+                        ? text("โปรโมชัน", "Promotions")
                     : pathname.includes("products")
                       ? text("สินค้า", "Products")
                       : pathname.includes("blogs")

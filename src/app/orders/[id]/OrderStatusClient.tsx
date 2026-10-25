@@ -285,7 +285,7 @@ export default function OrderStatusClient({ id }: { id: string }) {
                   </div>
                   {(order?.discount || 0) > 0 && (
                     <div className="flex justify-between text-emerald-700">
-                      <span>{text("ส่วนลดคูปอง", "Coupon discount")}</span>
+                      <span>{order?.promotionCode ? `${text("ส่วนลดโค้ด", "Code discount")} ${order.promotionCode}` : text("ส่วนลดคูปอง", "Coupon discount")}</span>
                       <span>−{formatMoney(order?.discount || 0)}</span>
                     </div>
                   )}
