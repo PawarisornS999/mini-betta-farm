@@ -1,0 +1,131 @@
+src/app/checkout/page.tsx
+  s_ab9ff5103b19c5::t_2dcaf750ac9955 37-41,67,69-73,109-110,113-121,123-125,127-142,149-152,280-281,302,305
+  s_ab9ff5103b19c5::t_412007cc86b08c 68,111,122,126,143,268,297-298,304,555,561,595
+  s_ab9ff5103b19c5::t_e7b80555600773 42,575,577
+  s_ab9ff5103b19c5::t_d0650dbf903927 144-148,558
+  s_ab9ff5103b19c5::t_7d783d154af534 548-554,556-557,559-560,562-565,567,569-570
+  s_ab9ff5103b19c5::t_f371cdc847a4ac 112
+tests/promotion-validation.test.mjs
+  s_ab9ff5103b19c5::t_3f47a5c802b77d 1-35
+src/components/ui/input.tsx
+  s_5804f883d8e87b::t_1febb6fe2b7794 1-16
+src/lib/orders/data.ts
+  s_ab9ff5103b19c5::t_f724f42c32eeca 7,23,46
+src/lib/orders/promotion-validation.ts
+  s_ab9ff5103b19c5::t_3f47a5c802b77d 1-36
+src/components/ui/calendar.tsx
+  s_5804f883d8e87b::t_2e7cffe03e7940 16,18
+  s_5804f883d8e87b::t_1febb6fe2b7794 1-11,13-15,17,19-42
+  s_5804f883d8e87b::t_c288c1c93406d7 12
+src/app/api/admin/promotions/route.ts
+  s_5804f883d8e87b::t_08ad0de349bf01 2,9,17
+  s_ab9ff5103b19c5::t_1fe1e52d20d875 1,3-8,10-16,18-31
+src/app/api/admin/promotions/[id]/route.ts
+  s_ab9ff5103b19c5::t_1fe1e52d20d875 1,3-8,10-26
+  s_5804f883d8e87b::t_08ad0de349bf01 2,9
+src/lib/orders/promotions.ts
+  s_ab9ff5103b19c5::t_1fe1e52d20d875 1-23,25-26,28-32,34-37,40-41
+  s_ab9ff5103b19c5::t_3f47a5c802b77d 42
+  s_ab9ff5103b19c5::t_73ec5dbb4c5597 24,27,33,38-39
+package.json
+  s_5804f883d8e87b::t_21bcff91b859c2 17-19,24
+src/app/orders/[id]/OrderStatusClient.tsx
+  s_ab9ff5103b19c5::t_e7b80555600773 288
+src/app/admin/(dashboard)/promotions/page.tsx
+  s_ab9ff5103b19c5::t_e40b845f7936fd 1,3-7,10
+  s_5804f883d8e87b::t_08ad0de349bf01 2,8-9
+src/components/admin/AdminShell.tsx
+  s_5804f883d8e87b::t_9d4f0c7a5a4a22 108
+  s_5804f883d8e87b::t_bee9e28a28ceda 10
+  s_5804f883d8e87b::t_08ad0de349bf01 17,27,33,85
+  s_ab9ff5103b19c5::t_8827a8605dd177 100-101,169-170
+src/lib/orders/promotion-errors.ts
+  s_ab9ff5103b19c5::t_2a70d89ea494b2 1-9,11-25
+  s_ab9ff5103b19c5::t_1d4e19e98c96c9 10
+src/lib/ui/index.tsx
+  s_5804f883d8e87b::t_392cf87ef44a2d 7-8
+src/app/api/orders/checkout/route.ts
+  s_ab9ff5103b19c5::t_f724f42c32eeca 47-52,64
+  s_ab9ff5103b19c5::t_2a70d89ea494b2 8,119,124-125
+supabase/migrations/202610250001_promotion_codes.sql
+  s_ab9ff5103b19c5::t_f724f42c32eeca 111
+  s_ab9ff5103b19c5::t_73233f18efe26d 1-35,43-51,53-103,106-110,112-313
+  s_ab9ff5103b19c5::t_73ec5dbb4c5597 36-42
+  s_ab9ff5103b19c5::t_e7b80555600773 52,104-105
+src/types/index.ts
+  s_ab9ff5103b19c5::t_f724f42c32eeca 219,350
+SUPABASE_SETUP.md
+  s_ab9ff5103b19c5::t_9edd2ad8f75d4f 32-36
+tests/promotion-errors.test.mjs
+  s_ab9ff5103b19c5::t_a454b43c9f4e05 1-16,18-26
+  s_ab9ff5103b19c5::t_21d71281bc2dbd 17
+src/components/ui/popover.tsx
+  s_5804f883d8e87b::t_1febb6fe2b7794 1-22
+src/components/admin/PromotionsAdminClient.tsx
+  s_5804f883d8e87b::t_bd81547ec86949 4,8,32-35,69-78,90-94,242-275
+  s_ab9ff5103b19c5::t_e40b845f7936fd 1-3,5-6,9-11,13-24,26-31,36-39,41-49,51-55,57-58,60-68,79-81,83-89,95-106,108,110-136,139-145,159,161-163,166-172,304-311,325,327,369,372-375,377-380,382-383,386-387,389
+  s_5804f883d8e87b::t_09699aa7bb53f5 173-192,202-224,226-241,276-285,287-303
+  s_5804f883d8e87b::t_a2a8515d06e05b 7,138,147-157,193-198,200-201,312-324,329-331,334-337,339-344,346-366,368,384
+  s_ab9ff5103b19c5::t_f20c82a3b51032 12
+  s_ab9ff5103b19c5::t_1c987b8ee2bf7c 25
+  s_ab9ff5103b19c5::t_2d37456ca955e6 40
+  s_ab9ff5103b19c5::t_94e98cd7a9a933 50
+  s_ab9ff5103b19c5::t_618b3c0e335ae8 56
+  s_ab9ff5103b19c5::t_cfaa2cc1015977 59
+  s_ab9ff5103b19c5::t_d9cc1c932116b2 82
+  s_ab9ff5103b19c5::t_c6d49e90f03e6b 107
+  s_ab9ff5103b19c5::t_b14df60905123f 109
+  s_ab9ff5103b19c5::t_ccbd3f6442ec19 160
+  s_ab9ff5103b19c5::t_62d5d2ee67bf32 164-165
+  s_5804f883d8e87b::t_7d5f1a3af7c8dd 199
+  s_5804f883d8e87b::t_0acf43c88036b2 225
+  s_5804f883d8e87b::t_70e1d4ca9d2180 286
+  s_ab9ff5103b19c5::t_1fa094b0a5c38b 326
+  s_5804f883d8e87b::t_4df17f41c5aeac 332-333
+  s_5804f883d8e87b::t_912d8cd586df4a 338
+  s_5804f883d8e87b::t_4c22cc03cde2f9 345
+  s_5804f883d8e87b::t_0039c6fe31e883 367
+  s_ab9ff5103b19c5::t_a6d86ac9116660 370-371
+  s_ab9ff5103b19c5::t_e41e10b1ee665c 376
+  s_ab9ff5103b19c5::t_4e206585dfbd14 381
+  s_ab9ff5103b19c5::t_6c50d1f6f7a3e4 388
+  s_5804f883d8e87b::t_911296ccd99232 137,146,158,328,385
+src/app/api/promotions/quote/route.ts
+  s_ab9ff5103b19c5::t_1fe1e52d20d875 1-3,5-7,9-35,38-39
+  s_ab9ff5103b19c5::t_e7b80555600773 8
+  s_ab9ff5103b19c5::t_2a70d89ea494b2 4,36-37
+src/app/admin/(dashboard)/layout.tsx
+  s_5804f883d8e87b::t_08ad0de349bf01 9
+skills/project-ui/SKILL.md
+  s_5804f883d8e87b::t_392cf87ef44a2d 11
+  s_5804f883d8e87b::t_c155f74043cea3 1-10,12-16
+src/components/ui/date-picker.tsx
+  s_5804f883d8e87b::t_23f5d3bbae4cfb 4,53
+  s_5804f883d8e87b::t_1febb6fe2b7794 1-3,5-52,54-60
+package-lock.json
+  s_5804f883d8e87b::t_dc5aa3cfb6bd6e 15-17,22,1601-1606,1774-1811,2754-3168,3633,4383-4394,5245-5254,5339-5344,6382-6390,7727-7741,8745-8770,8812-8880,10275-10317
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.3",
+  "base_commit_sha": "de70065f3ce3c2a67434ebc75a6f72505030e7ca",
+  "prompts": {},
+  "sessions": {
+    "s_5804f883d8e87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1725c-4167-7d83-b7f8-fb4e3ebd7693",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "Pawarisorn <pawarisorn.son@axonstech.com>"
+    },
+    "s_ab9ff5103b19c5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1723f-2de8-71b3-ad34-4db5eac751c4",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "Pawarisorn <pawarisorn.son@axonstech.com>"
+    }
+  }
+}
