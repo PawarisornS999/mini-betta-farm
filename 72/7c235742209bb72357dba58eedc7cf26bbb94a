@@ -1,0 +1,65 @@
+src/app/api/admin/categories/[id]/route.ts
+  s_5804f883d8e87b::t_77be2243969807 20-21
+  s_5804f883d8e87b::t_688284a9a0caa5 19
+src/app/api/admin/products/[id]/route.ts
+  s_5804f883d8e87b::t_afe0411e28a009 3-5,13-14,41,47,60-61,64
+supabase/migrations/202610250003_stop_issuing_welcome_coupons.sql
+  s_115cd1b5b7627b::t_1cc227c7ced9ed 1-23
+src/components/admin/CategoriesAdminClient.tsx
+  s_5804f883d8e87b::t_688284a9a0caa5 42,45,255
+supabase/migrations/202610250002_product_admin_ownership.sql
+  s_5804f883d8e87b::t_49da048814c134 1-83
+src/lib/admin/product-ownership.ts
+  s_5804f883d8e87b::t_163e0dc6853624 1-10
+src/app/admin/(dashboard)/categories/page.tsx
+  s_5804f883d8e87b::t_688284a9a0caa5 7-9
+src/app/api/customer/welcome-coupon/route.ts
+  s_115cd1b5b7627b::t_1cc227c7ced9ed 22
+src/lib/admin/products.ts
+  s_5804f883d8e87b::t_163e0dc6853624 4,6-25,30
+src/lib/supabase/mappers.ts
+  s_5804f883d8e87b::t_163e0dc6853624 39
+src/app/api/admin/products/route.ts
+  s_5804f883d8e87b::t_afe0411e28a009 3-4,111,114
+src/components/admin/ProductsAdminClient.tsx
+  s_5804f883d8e87b::t_77be2243969807 153-158,493-495,708-721
+  s_5804f883d8e87b::t_3330a93d4b3f84 175,676-677,681,685
+  s_5804f883d8e87b::t_0d34f5f9e10dc7 780,812,822,838,900,909,920
+  s_5804f883d8e87b::t_a3e22aa69c6ed9 496-498
+  s_5804f883d8e87b::t_7ddc59cbd82d3b 6-7,119,121,123,139,141
+src/app/admin/(dashboard)/products/page.tsx
+  s_5804f883d8e87b::t_7ddc59cbd82d3b 8-9,11
+src/components/admin/PaymentSettingsClient.tsx
+  s_5804f883d8e87b::t_cf7cb92047c17f 4-11,19,21-27,30-33,35-45,50-51,58,62,79,82,87,90,95,98,103,106,111-120
+tests/product-ownership.test.mjs
+  s_5804f883d8e87b::t_6b31936b3534ca 40-41
+  s_5804f883d8e87b::t_c57b049fe57d2a 131
+  s_5804f883d8e87b::t_a48c2e247dfe71 1-39,42-119,124-130,132-134
+  s_5804f883d8e87b::t_cd6928347e44d3 120-123
+src/app/api/admin/inventory/route.ts
+  s_5804f883d8e87b::t_afe0411e28a009 29,34-36,43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.3",
+  "base_commit_sha": "727c235742209bb72357dba58eedc7cf26bbb94a",
+  "prompts": {},
+  "sessions": {
+    "s_115cd1b5b7627b": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "1ea99873-1917-4a97-ba0f-eeb61046c1ad",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Pawarisorn <pawarisorn.son@axonstech.com>"
+    },
+    "s_5804f883d8e87b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1725c-4167-7d83-b7f8-fb4e3ebd7693",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "Pawarisorn <pawarisorn.son@axonstech.com>"
+    }
+  }
+}
