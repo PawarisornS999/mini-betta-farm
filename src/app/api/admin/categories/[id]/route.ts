@@ -16,7 +16,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const current = await supabaseRest<Array<{ slug: string }>>(`categories?id=eq.${encodeURIComponent(id)}&select=slug`, { serviceRole: true });
     if (!current[0]) return NextResponse.json({ success: false, message: "ไม่พบหมวดหมู่" }, { status: 404 });
     const nextSlug = slugify(body.slug || body.name);
-    const rows = await supabaseRest<CategoryRow[]>(`categories?id=eq.${encodeURIComponent(id)}&select=*`, {
+    if (current[0].slug !== nextSlug && !session.isOwner) return NextResponse.json({ message: "Only the Owner can change a category slug" }, { status: 403 });
+    const categoryFilter = `categories?id=eq.${encodeURIComponent(id)}${session.isOwner ? "" : `&slug=eq.${encodeURIComponent(current[0].slug)}`}&select=*`;
+    const rows = await supabaseRest<CategoryRow[]>(categoryFilter, {
       method: "PATCH", serviceRole: true, headers: { Prefer: "return=representation" },
       body: JSON.stringify({ name: body.name.trim(), slug: nextSlug, description: body.description?.trim() || null, image: body.image?.trim() || null, sort_order: Number(body.sortOrder ?? 0), is_active: body.isActive !== false, updated_at: new Date().toISOString() }),
     });

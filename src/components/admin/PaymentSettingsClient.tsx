@@ -1,6 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Button, Input } from "@/lib/ui";
+
+type PaymentDetails = {
+  bank: string;
+  accountName: string;
+  accountNumber: string;
+  promptpayNumber: string;
+};
 
 export default function PaymentSettingsClient() {
   const [bank, setBank] = useState("");
@@ -8,35 +16,50 @@ export default function PaymentSettingsClient() {
   const [accountNumber, setAccountNumber] = useState("");
   const [promptpayNumber, setPromptpayNumber] = useState("");
   const [message, setMessage] = useState("");
-  const disabledField = true;
+  const [savedDetails, setSavedDetails] = useState<PaymentDetails | null>(null);
   const [busy, setBusy] = useState(false);
+  const currentDetails = { bank, accountName, accountNumber, promptpayNumber };
+  const isDirty = savedDetails !== null && (
+    bank !== savedDetails.bank ||
+    accountName !== savedDetails.accountName ||
+    accountNumber !== savedDetails.accountNumber ||
+    promptpayNumber !== savedDetails.promptpayNumber
+  );
   useEffect(() => {
     void fetch("/api/admin/payment-settings")
-      .then((response) => response.json())
+      .then((response) => {
+        if (!response.ok) throw new Error("โหลดข้อมูลไม่สำเร็จ");
+        return response.json();
+      })
       .then((result) => {
-        setBank(result.data?.payment_bank || "");
-        setAccountName(result.data?.payment_account_name || "");
-        setAccountNumber(result.data?.payment_account_number || "");
-        setPromptpayNumber(result.data?.payment_promptpay_number || "");
+        const details = {
+          bank: result.data?.payment_bank || "",
+          accountName: result.data?.payment_account_name || "",
+          accountNumber: result.data?.payment_account_number || "",
+          promptpayNumber: result.data?.payment_promptpay_number || "",
+        };
+        setBank(details.bank);
+        setAccountName(details.accountName);
+        setAccountNumber(details.accountNumber);
+        setPromptpayNumber(details.promptpayNumber);
+        setSavedDetails(details);
       })
       .catch(() => setMessage("โหลดข้อมูลไม่สำเร็จ"));
   }, []);
   async function save() {
+    if (!isDirty || busy) return;
+    const details = currentDetails;
     setBusy(true);
     setMessage("");
     try {
       const response = await fetch("/api/admin/payment-settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          bank,
-          accountName,
-          accountNumber,
-          promptpayNumber,
-        }),
+        body: JSON.stringify(details),
       });
       const result = (await response.json()) as { message?: string };
       if (!response.ok) throw new Error(result.message || "บันทึกไม่สำเร็จ");
+      setSavedDetails(details);
       setMessage("บันทึกข้อมูลรับเงินแล้ว");
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : "บันทึกไม่สำเร็จ");
@@ -53,50 +76,48 @@ export default function PaymentSettingsClient() {
       <div className="mt-6 space-y-4">
         <label className="block text-sm">
           ชื่อผู้รับเงิน
-          <input
+          <Input
             value={accountName}
             onChange={(event) => setAccountName(event.target.value)}
-            className={`mt-1 w-full rounded-xl border p-3 ${disabledField ? "bg-gray-100 text-gray-500" : ""}`}
-            disabled={disabledField}
+            className="mt-1"
           />
         </label>
         <label className="block text-sm">
           เลข PromptPay
-          <input
+          <Input
             value={promptpayNumber}
             onChange={(event) => setPromptpayNumber(event.target.value)}
-            className={`mt-1 w-full rounded-xl border p-3 ${disabledField ? "bg-gray-100 text-gray-500" : ""}`}
-            disabled={disabledField}
+            className="mt-1"
           />
         </label>
         <label className="block text-sm">
           ธนาคาร
-          <input
+          <Input
             value={bank}
             onChange={(event) => setBank(event.target.value)}
-            className={`mt-1 w-full rounded-xl border p-3 ${disabledField ? "bg-gray-100 text-gray-500" : ""}`}
-            disabled={disabledField}
+            className="mt-1"
           />
         </label>
         <label className="block text-sm">
           เลขบัญชีธนาคาร
-          <input
+          <Input
             value={accountNumber}
             onChange={(event) => setAccountNumber(event.target.value)}
-            className={`mt-1 w-full rounded-xl border p-3 ${disabledField ? "bg-gray-100 text-gray-500" : ""}`}
-            disabled={disabledField}
+            className="mt-1"
           />
         </label>
       </div>
       <div className="flex flex-row items-center justify-center">
-        <button
-        type="button"
-        disabled={disabledField || busy}
-        onClick={() => void save()}
-        className="w-[200px] mt-6 rounded-xl bg-[#252522] px-6 py-3 font-semibold text-white disabled:opacity-50"
-      >
-        {busy ? "กำลังบันทึก..." : "บันทึก"}
-      </button>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={!isDirty}
+          loading={busy}
+          onClick={() => void save()}
+          className="mt-6 w-[200px]"
+        >
+          บันทึก
+        </Button>
       </div>
       {message && (
         <p role="status" className="mt-4 text-sm">

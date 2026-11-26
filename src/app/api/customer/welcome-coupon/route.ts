@@ -19,7 +19,7 @@ export async function GET() {
     );
   }
 
-  // This also repairs a missed grant if the LINE callback could not reach Supabase.
+  // After the stop-issuing migration, this legacy RPC only looks up existing coupons.
   const coupon = await supabaseRest<WelcomeCoupon | null>(
     "rpc/grant_welcome_coupon",
     {

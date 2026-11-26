@@ -3,6 +3,8 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import type { Category, Product } from "@/types";
+import type { AdminProduct } from "@/lib/admin/products";
+import { canManageProduct, type ProductActor } from "@/lib/admin/product-ownership";
 import { maximumStockDecrease } from "@/lib/inventory";
 import { adminText, useAdminLanguage } from "./LanguageProvider";
 import BaseDropdown from "../BaseDropdown";
@@ -114,9 +116,11 @@ function productToForm(product: Product): FormState {
 export default function ProductsAdminClient({
   initialProducts,
   categories,
+  actor,
 }: {
-  initialProducts: Product[];
+  initialProducts: AdminProduct[];
   categories: Category[];
+  actor: ProductActor;
 }) {
   const { language } = useAdminLanguage();
   const canCreate = useAdminPermission("products.create");
@@ -132,9 +136,9 @@ export default function ProductsAdminClient({
   const [invalidFields, setInvalidFields] = useState<string[]>([]);
   const [showRequiredModal, setShowRequiredModal] = useState(false);
   const [requiredModalMessage, setRequiredModalMessage] = useState("");
-  const [stockProduct, setStockProduct] = useState<Product | null>(null);
+  const [stockProduct, setStockProduct] = useState<AdminProduct | null>(null);
   const [deleteProductTarget, setDeleteProductTarget] =
-    useState<Product | null>(null);
+    useState<AdminProduct | null>(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
   const [delta, setDelta] = useState("1");
@@ -146,6 +150,12 @@ export default function ProductsAdminClient({
   const [uploading, setUploading] = useState(false);
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
+  const mayEdit = (product: AdminProduct) =>
+    canEdit && canManageProduct(actor, product.createdByAdminId);
+  const mayDelete = (product: AdminProduct) =>
+    canDelete && canManageProduct(actor, product.createdByAdminId);
+  const mayAdjustStock = (product: AdminProduct) =>
+    canAdjustStock && canManageProduct(actor, product.createdByAdminId);
 
   const filtered = useMemo(
     () =>
@@ -162,6 +172,7 @@ export default function ProductsAdminClient({
       }),
     [products, search, status],
   );
+  const selectableProducts = filtered.filter(mayDelete);
 
   const counts = useMemo(
     () => ({
@@ -479,6 +490,12 @@ export default function ProductsAdminClient({
       setConfirmBulkDelete(false);
       showToast(text("ซ่อนสินค้าเรียบร้อยแล้ว", "Selected products hidden"));
     } catch (cause) {
+      const refreshed = await fetch("/api/admin/products", { cache: "no-store" })
+        .then((response) => response.ok ? response.json() : null)
+        .catch(() => null);
+      if (refreshed?.data) setProducts(refreshed.data);
+      setSelectedProductIds([]);
+      setConfirmBulkDelete(false);
       setError(
         cause instanceof Error
           ? cause.message
@@ -656,15 +673,16 @@ export default function ProductsAdminClient({
                       "Select all products",
                     )}
                     checked={
-                      filtered.length > 0 &&
-                      filtered.every((item) =>
+                      selectableProducts.length > 0 &&
+                      selectableProducts.every((item) =>
                         selectedProductIds.includes(item.id),
                       )
                     }
+                    disabled={selectableProducts.length === 0}
                     onChange={(event) =>
                       setSelectedProductIds(
                         event.target.checked
-                          ? filtered.map((item) => item.id)
+                          ? selectableProducts.map((item) => item.id)
                           : [],
                       )
                     }
@@ -687,18 +705,20 @@ export default function ProductsAdminClient({
               {filtered.map((product) => (
                 <tr key={product.id} className="group hover:bg-[#fcfbf8]">
                   {canDelete && <td className="px-5 py-4">
-                    <input
-                      type="checkbox"
-                      aria-label={`${text("เลือก", "Select")} ${product.name}`}
-                      checked={selectedProductIds.includes(product.id)}
-                      onChange={(event) =>
-                        setSelectedProductIds((current) =>
-                          event.target.checked
-                            ? [...current, product.id]
-                            : current.filter((id) => id !== product.id),
-                        )
-                      }
-                    />
+                    {mayDelete(product) && (
+                      <input
+                        type="checkbox"
+                        aria-label={`${text("เลือก", "Select")} ${product.name}`}
+                        checked={selectedProductIds.includes(product.id)}
+                        onChange={(event) =>
+                          setSelectedProductIds((current) =>
+                            event.target.checked
+                              ? [...current, product.id]
+                              : current.filter((id) => id !== product.id),
+                          )
+                        }
+                      />
+                    )}
                   </td>}
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
@@ -757,7 +777,7 @@ export default function ProductsAdminClient({
                     </div>
                   </td>
                   <td className="px-5 py-4">
-                    {canAdjustStock ? <button
+                    {mayAdjustStock(product) ? <button
                       onClick={() => {
                         setError("");
                         setStockProduct(product);
@@ -789,7 +809,7 @@ export default function ProductsAdminClient({
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex justify-end gap-2 opacity-80 group-hover:opacity-100">
-                      {canEdit && <button
+                      {mayEdit(product) && <button
                         onClick={() => {
                           setError("");
                           setInvalidFields([]);
@@ -799,7 +819,7 @@ export default function ProductsAdminClient({
                       >
                         {text("แก้ไข", "Edit")}
                       </button>}
-                      {canDelete && <button
+                      {mayDelete(product) && <button
                         onClick={() => setDeleteProductTarget(product)}
                         className="rounded-lg border border-black/8 px-3 py-2 text-xs font-semibold text-red-600 hover:border-red-200 hover:bg-red-50"
                       >
@@ -815,7 +835,7 @@ export default function ProductsAdminClient({
         <div className="divide-y divide-black/6 md:hidden">
           {filtered.map((product) => (
             <div key={product.id} className="p-4">
-              {canDelete && <label className="mb-3 flex items-center gap-2 text-xs font-semibold text-[#77776f]">
+              {mayDelete(product) && <label className="mb-3 flex items-center gap-2 text-xs font-semibold text-[#77776f]">
                 <input
                   type="checkbox"
                   checked={selectedProductIds.includes(product.id)}
@@ -877,7 +897,7 @@ export default function ProductsAdminClient({
                 </div>
               </div>
               <div className="mt-3 flex gap-2">
-                {canEdit && <button
+                {mayEdit(product) && <button
                   onClick={() => {
                     setInvalidFields([]);
                     setForm(productToForm(product));
@@ -886,7 +906,7 @@ export default function ProductsAdminClient({
                 >
                   {text("แก้ไข", "Edit")}
                 </button>}
-                {canAdjustStock && <button
+                {mayAdjustStock(product) && <button
                   onClick={() => {
                     setError("");
                     setDelta("1");
@@ -897,7 +917,7 @@ export default function ProductsAdminClient({
                 >
                   {text("ปรับสต็อก", "Adjust stock")}
                 </button>}
-                {canDelete && <button
+                {mayDelete(product) && <button
                   onClick={() => setDeleteProductTarget(product)}
                   className="flex-1 rounded-lg border border-red-200 py-2 text-xs font-semibold text-red-600"
                 >

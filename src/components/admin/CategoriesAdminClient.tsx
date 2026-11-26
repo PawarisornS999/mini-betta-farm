@@ -39,8 +39,10 @@ function toDraft(category: Category): Draft {
 
 export default function CategoriesAdminClient({
   initialCategories,
+  isOwner,
 }: {
   initialCategories: Category[];
+  isOwner: boolean;
 }) {
   const canManage = useAdminPermission("categories.manage");
   const { language } = useAdminLanguage();
@@ -250,6 +252,7 @@ export default function CategoriesAdminClient({
                   onChange={(event) => field("slug", event.target.value)}
                   placeholder="halfmoon"
                   className="input-admin"
+                  disabled={Boolean(draft.id) && !isOwner}
                 />
               </Field>
               <Field label={text("รายละเอียด", "Description")}>

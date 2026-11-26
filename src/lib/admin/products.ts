@@ -1,13 +1,33 @@
 import type { Product } from "@/types";
 import { mapProduct, type ProductRow } from "@/lib/supabase/mappers";
 import { supabaseRest } from "@/lib/supabase/rest";
+import { canManageProduct, type ProductActor } from "./product-ownership";
 
-export async function getAdminProducts(): Promise<Product[]> {
+export type AdminProduct = Product & { createdByAdminId: string | null };
+
+export function mapAdminProduct(row: ProductRow): AdminProduct {
+  return { ...mapProduct(row), createdByAdminId: row.created_by_admin_id ?? null };
+}
+
+export async function getProductOwner(id: string): Promise<string | null | undefined> {
+  const rows = await supabaseRest<Array<{ created_by_admin_id: string | null }>>(
+    `products?select=created_by_admin_id&id=eq.${encodeURIComponent(id)}&limit=1`,
+    { serviceRole: true, cache: "no-store" },
+  );
+  return rows[0]?.created_by_admin_id;
+}
+
+export async function canWriteProduct(id: string, actor: ProductActor) {
+  const owner = await getProductOwner(id);
+  return owner === undefined ? "missing" : canManageProduct(actor, owner) ? "allowed" : "forbidden";
+}
+
+export async function getAdminProducts(): Promise<AdminProduct[]> {
   const rows = await supabaseRest<ProductRow[]>("products?select=*&order=updated_at.desc", {
     serviceRole: true,
     cache: "no-store",
   });
-  return rows.map(mapProduct);
+  return rows.map(mapAdminProduct);
 }
 
 export async function getAdminRevenue(): Promise<{

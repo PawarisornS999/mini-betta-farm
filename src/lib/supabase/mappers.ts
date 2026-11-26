@@ -36,6 +36,7 @@ export type ProductRow = {
   cost?: number | string | null;
   reserved_qty?: number;
   admin_status?: Product["adminStatus"];
+  created_by_admin_id?: string | null;
 };
 
 export type BlogRow = {

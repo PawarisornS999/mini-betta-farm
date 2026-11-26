@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getAdminSession, hasPermission } from "@/lib/admin/auth";
-import { logAdminActivity } from "@/lib/admin/products";
-import { mapProduct, type ProductRow } from "@/lib/supabase/mappers";
+import { canWriteProduct, logAdminActivity, mapAdminProduct } from "@/lib/admin/products";
+import { productWriteFilter } from "@/lib/admin/product-ownership";
+import { type ProductRow } from "@/lib/supabase/mappers";
 import { supabaseRest } from "@/lib/supabase/rest";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -9,6 +10,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!session) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   if (!hasPermission(session, "products.edit")) return NextResponse.json({ message: "Forbidden" }, { status: 403 });
   const { id } = await params;
+  const ownership = await canWriteProduct(id, session);
+  if (ownership !== "allowed") return NextResponse.json({ message: ownership === "missing" ? "Product not found" : "Forbidden" }, { status: ownership === "missing" ? 404 : 403 });
   const body = await request.json();
   const salePrice = body.salePrice == null || body.salePrice === "" ? null : Number(body.salePrice);
   const basePrice = Number(body.price);
@@ -35,13 +38,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     badge: body.badge?.trim() || null, featured: Boolean(body.featured),
   };
   try {
-    const rows = await supabaseRest<ProductRow[]>(`products?id=eq.${encodeURIComponent(id)}&select=*`, {
+    const rows = await supabaseRest<ProductRow[]>(`products?${productWriteFilter(id, session)}&select=*`, {
       method: "PATCH", serviceRole: true,
       headers: { Prefer: "return=representation" }, body: JSON.stringify(row),
     });
     if (!rows[0]) return NextResponse.json({ message: "Product not found" }, { status: 404 });
     await logAdminActivity(session.username, "product.update", id, { status });
-    return NextResponse.json({ success: true, data: mapProduct(rows[0]) });
+    return NextResponse.json({ success: true, data: mapAdminProduct(rows[0]) });
   } catch (error) {
     const message = error instanceof Error && error.message.includes("products_sku_unique_idx")
       ? "SKU นี้มีอยู่แล้ว" : error instanceof Error ? error.message : "Update failed";
@@ -54,9 +57,11 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   if (!session) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   if (!hasPermission(session, "products.delete")) return NextResponse.json({ message: "Forbidden" }, { status: 403 });
   const { id } = await params;
+  const ownership = await canWriteProduct(id, session);
+  if (ownership !== "allowed") return NextResponse.json({ message: ownership === "missing" ? "Product not found" : "Forbidden" }, { status: ownership === "missing" ? 404 : 403 });
   try {
     const rows = await supabaseRest<ProductRow[]>(
-      `products?id=eq.${encodeURIComponent(id)}&select=id`,
+      `products?${productWriteFilter(id, session)}&select=id`,
       {
         method: "DELETE",
         serviceRole: true,

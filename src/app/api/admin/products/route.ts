@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession, hasPermission } from "@/lib/admin/auth";
-import { getAdminProducts, logAdminActivity } from "@/lib/admin/products";
-import { mapProduct, type ProductRow } from "@/lib/supabase/mappers";
+import { getAdminProducts, logAdminActivity, mapAdminProduct } from "@/lib/admin/products";
+import { type ProductRow } from "@/lib/supabase/mappers";
 import { supabaseRest } from "@/lib/supabase/rest";
 
 type ProductInput = {
@@ -108,10 +108,10 @@ export async function POST(request: Request) {
       method: "POST",
       serviceRole: true,
       headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ id, ...toRow(body) }),
+      body: JSON.stringify({ id, ...toRow(body), created_by_admin_id: session.id }),
     });
     await logAdminActivity(session.username, "product.create", id, { sku: body.sku });
-    return NextResponse.json({ success: true, data: mapProduct(rows[0]) }, { status: 201 });
+    return NextResponse.json({ success: true, data: mapAdminProduct(rows[0]) }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error && error.message.includes("products_sku_unique_idx")
       ? "SKU นี้มีอยู่แล้ว"
